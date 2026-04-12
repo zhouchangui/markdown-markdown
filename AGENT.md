@@ -24,6 +24,18 @@ For agent-facing usage guidance, use the separate [`markdown-markdown-skill`](ht
 - Run the test suite with `npm test`.
 - Publish releases through GitHub Actions on `v*` tags; avoid local `npm publish` except for bootstrap or debugging.
 
+## Release Workflow
+
+- Treat `main` as the source of truth.
+- Make sure `npm run lint`, `npm test`, and `npm run build` pass before tagging a release.
+- Bump the package version with `npm version patch`, `npm version minor`, or `npm version major` as appropriate.
+- Let `npm version` create the release commit and `vX.Y.Z` tag, or create the tag explicitly if you need more control.
+- Push the release commit and tag together with `git push origin main --tags`.
+- The GitHub Actions workflow `Publish npm package` runs on `v*` tags and publishes with npm trusted publishing via OIDC.
+- Do not reintroduce `NPM_TOKEN` or token-based publish steps unless we intentionally fall back from trusted publishing.
+- If the publish job fails, check that the package version matches the tag, the workflow file name still matches the npm trusted publisher configuration, and the repository URL in `package.json` still points at this repo.
+- Use `workflow_dispatch` only for a manual rerun or debugging; the normal release path is tag push.
+
 ## Environment
 
 - Set `GEMINI_API_KEY` in `.env.local` before running features that depend on Gemini.
