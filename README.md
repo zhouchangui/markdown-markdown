@@ -30,7 +30,7 @@ This produces:
 
 Releases are handled by GitHub Actions. Push a tag that starts with `v` such as `v0.1.1`, and the workflow will build and publish the package to npm.
 
-If you use the token-based path, set a repository secret named `NPM_TOKEN`; the workflow passes it to `npm publish`.
+The workflow uses GitHub Actions trusted publishing, so no npm token needs to be stored in the repository.
 
 ## Use
 
