@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Copy, Loader2, Menu, Send, Terminal } from 'lucide-react';
+import { CheckCircle2, Copy, Loader2, Menu, Send, Terminal, X } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
+import { motion, AnimatePresence } from 'framer-motion';
 
 import { Sidebar } from './components/Sidebar';
 import { MarkdownViewer } from './components/MarkdownViewer';
 import { buildReviewPrompt } from './lib/review';
+import { cn } from './lib/utils';
 import type {
   Annotation,
   MarkdownFile,
@@ -255,135 +257,188 @@ export default function App() {
 
   return (
     <div className="relative flex h-screen w-full overflow-hidden bg-slate-50 text-slate-900">
-      {isSidebarOpen && (
-        <div className="absolute inset-y-0 left-0 z-40 flex w-72 flex-shrink-0 border-r border-slate-200 bg-white shadow-2xl md:relative md:shadow-none">
-          <Sidebar
-            files={session.files}
-            activeFileId={activeFile?.id ?? ''}
-            onSelectFile={setActiveFileId}
-          />
-        </div>
-      )}
+      <AnimatePresence>
+        {isSidebarOpen && (
+          <>
+            <motion.div
+              initial={{ x: -300 }}
+              animate={{ x: 0 }}
+              exit={{ x: -300 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              className="absolute inset-y-0 left-0 z-40 flex w-72 flex-shrink-0 border-r border-slate-200 bg-white/80 backdrop-blur-xl shadow-2xl md:relative md:shadow-none"
+            >
+              <Sidebar
+                files={session.files}
+                activeFileId={activeFile?.id ?? ''}
+                onSelectFile={setActiveFileId}
+              />
+              <button
+                onClick={() => setIsSidebarOpen(false)}
+                className="absolute right-4 top-4 p-1 text-slate-400 hover:text-slate-600 md:hidden"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-30 bg-slate-900/20 backdrop-blur-sm md:hidden"
+              onClick={() => setIsSidebarOpen(false)}
+            />
+          </>
+        )}
+      </AnimatePresence>
 
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col bg-white shadow-sm">
-        <div className="relative z-20 flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-3">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col bg-white">
+        <div className="relative z-20 flex items-center gap-4 border-b border-slate-200 bg-white/80 backdrop-blur-md px-4 py-3 sticky top-0">
           <button
             onClick={() => setIsSidebarOpen((current) => !current)}
-            className="rounded-md p-1.5 text-slate-600 transition-colors hover:bg-slate-100"
+            className="rounded-lg p-2 text-slate-600 transition-all hover:bg-slate-100 active:scale-95"
             aria-label="切换文件列表"
           >
             <Menu className="h-5 w-5" />
           </button>
 
           <div className="min-w-0">
-            <h1 className="truncate text-base font-semibold text-slate-900">
+            <h1 className="truncate text-base font-bold text-slate-900 tracking-tight">
               {activeFile?.name ?? 'Markdown 审阅工具'}
             </h1>
-            <p className="truncate text-xs text-slate-500">
-              {sessionLabel} · {session.rootPath}
+            <p className="truncate text-[10px] uppercase tracking-wider font-semibold text-slate-400">
+              {sessionLabel} • {session.rootPath}
             </p>
           </div>
 
-          <div className="ml-auto flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-600">
-            <span>{session.files.length} 个文件</span>
-            <span>·</span>
-            <span>{annotationCount} 条标注</span>
+          <div className="ml-auto flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50/50 px-3 py-1 text-[11px] font-medium text-slate-500">
+            <span>{session.files.length} 文件</span>
+            <span className="text-slate-300">|</span>
+            <span className="text-sky-600">{annotationCount} 标注</span>
           </div>
         </div>
 
         {sessionWarning && (
-          <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            className="border-b border-amber-100 bg-amber-50/50 px-4 py-2 text-[13px] text-amber-700"
+          >
             {sessionWarning}
-          </div>
+          </motion.div>
         )}
 
         {submittedResult && (
-          <div className="border-b border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            className="border-b border-emerald-100 bg-emerald-50/50 px-4 py-2 text-[13px] text-emerald-800"
+          >
             已提交，命令行正在返回结果，浏览器窗口即将关闭。
-          </div>
+          </motion.div>
         )}
 
-        {activeFile ? (
-          <MarkdownViewer
-            file={activeFile as MarkdownFile}
-            annotations={fileAnnotations}
-            onSaveAnnotation={handleSaveAnnotation}
-            onDeleteAnnotation={handleDeleteAnnotation}
-          />
-        ) : (
-          <div className="flex flex-1 items-center justify-center text-slate-500">
-            当前没有可显示的 Markdown 文件。
-          </div>
-        )}
-      </div>
-
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
-        {isPromptOpen && (
-          <div className="mb-4 w-[28rem] overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 text-slate-100 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 py-3">
-              <span className="flex items-center gap-2 text-sm font-medium">
-                <Terminal className="h-4 w-4 text-sky-400" />
-                提交给 AI 的说明
-              </span>
-              <button
-                onClick={handleCopyPrompt}
-                className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
-                title="复制最终说明"
+        <div className="flex-1 overflow-hidden relative">
+          <AnimatePresence mode="wait">
+            {activeFile ? (
+              <motion.div
+                key={activeFile.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+                className="h-full"
               >
-                {copied ? <CheckCircle2 className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-              </button>
-            </div>
-
-            <div className="max-h-72 overflow-y-auto p-4 text-xs leading-relaxed text-slate-300">
-              {promptText ? (
-                <pre className="whitespace-pre-wrap font-mono">{promptText}</pre>
-              ) : (
-                <span className="italic text-slate-500">添加标注后，这里会显示可以直接交给 AI 的说明。</span>
-              )}
-            </div>
-
-            {submitError && (
-              <div className="border-t border-rose-500/20 bg-rose-500/10 px-4 py-2 text-xs text-rose-200">
-                提交失败：{submitError}
+                <MarkdownViewer
+                  file={activeFile as MarkdownFile}
+                  annotations={fileAnnotations}
+                  onSaveAnnotation={handleSaveAnnotation}
+                  onDeleteAnnotation={handleDeleteAnnotation}
+                />
+              </motion.div>
+            ) : (
+              <div className="flex h-full items-center justify-center text-slate-400 text-sm italic">
+                当前没有可显示的 Markdown 文件。
               </div>
             )}
-
-            <div className="flex items-center justify-between gap-3 border-t border-slate-800 px-4 py-3">
-              <span className="text-xs text-slate-500">
-                {submittedResult ? `已提交于 ${submittedResult.submittedAt}` : `${annotationCount} 条标注待提交`}
-              </span>
-              <button
-                onClick={handleSubmit}
-                disabled={isSubmitting || Boolean(submittedResult)}
-                className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                {submittedResult ? '已提交' : '提交并退出'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        <button
-          onClick={() => setIsPromptOpen((current) => !current)}
-          className="relative flex h-14 w-14 items-center justify-center rounded-full bg-sky-600 text-white shadow-xl transition-transform hover:scale-105 hover:bg-sky-500"
-          aria-label="打开提交说明"
-        >
-          <Terminal className="h-6 w-6" />
-          {annotationCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-rose-500 text-[10px] font-bold">
-              {annotationCount}
-            </span>
-          )}
-        </button>
+          </AnimatePresence>
+        </div>
       </div>
 
-      {isSidebarOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-black/20 md:hidden"
-          onClick={() => setIsSidebarOpen(false)}
-        />
-      )}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end max-w-[calc(100vw-3rem)]">
+        <AnimatePresence>
+          {isPromptOpen && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="mb-4 w-full md:w-[28rem] overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/90 backdrop-blur-xl text-slate-100 shadow-2xl ring-1 ring-white/10"
+            >
+              <div className="flex items-center justify-between border-b border-white/5 bg-white/5 px-4 py-3">
+                <span className="flex items-center gap-2 text-sm font-semibold">
+                  <Terminal className="h-4 w-4 text-sky-400" />
+                  提交给 AI 的说明
+                </span>
+                <button
+                  onClick={handleCopyPrompt}
+                  className="rounded-lg p-1.5 text-slate-400 transition-all hover:bg-white/10 hover:text-white active:scale-90"
+                  title="复制最终说明"
+                >
+                  {copied ? <CheckCircle2 className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                </button>
+              </div>
+
+              <div className="max-h-72 md:max-h-96 overflow-y-auto p-4 text-xs leading-relaxed text-slate-300 scrollbar-thin scrollbar-thumb-white/10">
+                {promptText ? (
+                  <pre className="whitespace-pre-wrap font-mono">{promptText}</pre>
+                ) : (
+                  <span className="italic text-slate-500">添加标注后，这里会显示可以直接交给 AI 的说明。</span>
+                )}
+              </div>
+
+              {submitError && (
+                <div className="border-t border-rose-500/20 bg-rose-500/10 px-4 py-2 text-xs text-rose-200">
+                  提交失败：{submitError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-3 border-t border-white/5 px-4 py-3 bg-white/5">
+                <span className="text-[10px] uppercase tracking-wider font-bold text-slate-500">
+                  {submittedResult ? `已提交于 ${submittedResult.submittedAt}` : `${annotationCount} 标注待提交`}
+                </span>
+                <button
+                  onClick={handleSubmit}
+                  disabled={isSubmitting || Boolean(submittedResult)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-sky-500/20 transition-all hover:bg-sky-400 hover:shadow-sky-500/40 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                  {submittedResult ? '已提交' : '提交并退出'}
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <motion.button
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={() => setIsPromptOpen((current) => !current)}
+          className={cn(
+            "relative flex h-14 w-14 items-center justify-center rounded-2xl shadow-xl transition-colors",
+            isPromptOpen ? "bg-slate-900 text-white" : "bg-sky-600 text-white hover:bg-sky-500"
+          )}
+          aria-label="打开提交说明"
+        >
+          {isPromptOpen ? <X className="h-6 w-6" /> : <Terminal className="h-6 w-6" />}
+          {annotationCount > 0 && !isPromptOpen && (
+            <motion.span
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-rose-500 text-[10px] font-bold shadow-lg"
+            >
+              {annotationCount}
+            </motion.span>
+          )}
+        </motion.button>
+      </div>
     </div>
   );
 }

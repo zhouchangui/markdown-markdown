@@ -7,6 +7,7 @@ import { MarkdownFile, SelectionInfo, Annotation } from '../types';
 import { Mermaid } from './Mermaid';
 import { HoverableBlock } from './HoverableBlock';
 import { InlineAnnotationForm } from './InlineAnnotationForm';
+import { cn } from '../lib/utils';
 
 interface MarkdownViewerProps {
   file: MarkdownFile;
@@ -91,12 +92,28 @@ export function MarkdownViewer({ file, annotations, onSaveAnnotation, onDeleteAn
     h1: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><h1 {...props}>{children}</h1></HoverableBlock>,
     h2: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><h2 {...props}>{children}</h2></HoverableBlock>,
     h3: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><h3 {...props}>{children}</h3></HoverableBlock>,
-    ul: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><ul {...props}>{children}</ul></HoverableBlock>,
-    ol: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><ol {...props}>{children}</ol></HoverableBlock>,
-    blockquote: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><blockquote {...props}>{children}</blockquote></HoverableBlock>,
-    hr: ({node, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><hr {...props} /></HoverableBlock>,
-    table: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} className="overflow-x-auto"><table {...props}>{children}</table></HoverableBlock>,
-    img: ({node, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} inline><img {...props} className="max-w-full h-auto rounded shadow-sm" /></HoverableBlock>,
+    h4: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><h4 {...props}>{children}</h4></HoverableBlock>,
+    h5: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><h5 {...props}>{children}</h5></HoverableBlock>,
+    h6: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><h6 {...props}>{children}</h6></HoverableBlock>,
+    li: ({node, children, ...props}: any) => (
+      <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} className="my-1">
+        <li {...props}>{children}</li>
+      </HoverableBlock>
+    ),
+    ul: ({children, ...props}: any) => <ul {...props} className="list-disc pl-6 my-4 space-y-1">{children}</ul>,
+    ol: ({children, ...props}: any) => <ol {...props} className="list-decimal pl-6 my-4 space-y-1">{children}</ol>,
+    blockquote: ({node, children, ...props}: any) => (
+      <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} className="border-l-4 border-slate-200 pl-4 italic my-4">
+        <blockquote {...props}>{children}</blockquote>
+      </HoverableBlock>
+    ),
+    hr: ({node, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><hr {...props} className="my-8 border-t border-slate-200" /></HoverableBlock>,
+    table: ({node, children, ...props}: any) => (
+      <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} className="my-6 overflow-x-auto rounded-lg border border-slate-200">
+        <table {...props} className="min-w-full divide-y divide-slate-200">{children}</table>
+      </HoverableBlock>
+    ),
+    img: ({node, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} inline><img {...props} className="max-w-full h-auto rounded-xl shadow-md my-4" /></HoverableBlock>,
     code({node, inline, className, children, ...props}: any) {
       const match = /language-(\w+)/.exec(className || '');
       const language = match ? match[1] : '';
@@ -104,7 +121,7 @@ export function MarkdownViewer({ file, annotations, onSaveAnnotation, onDeleteAn
 
       if (!inline && match) {
         return (
-          <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}>
+          <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} className="my-6">
             {isMermaid ? (
               <Mermaid chart={String(children).replace(/\n$/, '')} />
             ) : (
@@ -112,7 +129,7 @@ export function MarkdownViewer({ file, annotations, onSaveAnnotation, onDeleteAn
                 style={vscDarkPlus}
                 language={language}
                 PreTag="div"
-                className="rounded-md"
+                className="rounded-xl !m-0"
                 {...props}
               >
                 {String(children).replace(/\n$/, '')}
@@ -121,12 +138,12 @@ export function MarkdownViewer({ file, annotations, onSaveAnnotation, onDeleteAn
           </HoverableBlock>
         );
       }
-      return <code className={className} {...props}>{children}</code>;
+      return <code className={cn("bg-slate-100 px-1.5 py-0.5 rounded text-sm font-mono text-slate-800", className)} {...props}>{children}</code>;
     }
   };
 
   return (
-    <div ref={containerRef} className="flex-1 overflow-y-auto p-8 relative">
+    <div ref={containerRef} className="flex-1 overflow-y-auto p-4 md:p-8 relative">
       <div className="max-w-3xl mx-auto markdown-body prose prose-slate prose-a:text-blue-600 relative">
         <ReactMarkdown 
           remarkPlugins={[remarkGfm]}

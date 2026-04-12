@@ -13,6 +13,7 @@ interface InlineAnnotationFormProps {
 
 export function InlineAnnotationForm({ selection, position, initialNote = '', onSave, onCancel, onDelete }: InlineAnnotationFormProps) {
   const [note, setNote] = useState(initialNote);
+  const [safePosition, setSafePosition] = useState({ top: position.top + position.height + 10, left: position.left });
   const formRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -24,16 +25,35 @@ export function InlineAnnotationForm({ selection, position, initialNote = '', on
     }
   }, []);
 
-  // Calculate optimal position
-  const topOffset = position.top + position.height + 10;
+  useEffect(() => {
+    if (formRef.current) {
+      const rect = formRef.current.getBoundingClientRect();
+      const viewportWidth = window.innerWidth;
+      const padding = 16;
+      
+      let left = position.left + (position.width / 2) - (rect.width / 2);
+      
+      // Boundary checks
+      if (left < padding) {
+        left = padding;
+      } else if (left + rect.width > viewportWidth - padding) {
+        left = viewportWidth - rect.width - padding;
+      }
+      
+      setSafePosition({
+        top: position.top + position.height + 10,
+        left
+      });
+    }
+  }, [position]);
 
   return (
     <div 
       ref={formRef}
-      className="absolute z-50 w-72 bg-white border border-blue-200 rounded-lg shadow-xl animate-in fade-in zoom-in-95 duration-200 p-3 flex flex-col gap-3"
+      className="absolute z-50 w-72 max-w-[calc(100vw-2rem)] bg-white border border-blue-200 rounded-lg shadow-xl animate-in fade-in zoom-in-95 duration-200 p-3 flex flex-col gap-3"
       style={{ 
-        top: topOffset, 
-        left: Math.max(0, position.left + (position.width / 2) - 144) // Center horizontally relative to block
+        top: safePosition.top, 
+        left: safePosition.left
       }}
     >
       <textarea
