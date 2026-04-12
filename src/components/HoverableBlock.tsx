@@ -1,0 +1,85 @@
+import React, { useState } from 'react';
+import { MessageSquarePlus, MessageSquareText } from 'lucide-react';
+import { cn } from '../lib/utils';
+import { SelectionInfo, Annotation } from '../types';
+
+interface HoverableBlockProps {
+  children: React.ReactNode;
+  node?: any;
+  fileContent: string;
+  annotation?: Annotation;
+  onAnnotate: (selection: { text: string, info: SelectionInfo }, target: HTMLElement) => void;
+  onEditAnnotation: (annotation: Annotation, target: HTMLElement) => void;
+  className?: string;
+  inline?: boolean;
+}
+
+export function HoverableBlock({ 
+  children, 
+  node, 
+  fileContent, 
+  annotation,
+  onAnnotate, 
+  onEditAnnotation,
+  className,
+  inline = false
+}: HoverableBlockProps) {
+  const [isHovered, setIsHovered] = useState(false);
+
+  const getSelectionData = (currentTarget: HTMLElement) => {
+    let selectedText = '';
+    let startLine = 1;
+    let endLine = 1;
+
+    if (node?.position) {
+      startLine = node.position.start.line;
+      endLine = node.position.end.line;
+      const lines = fileContent.split('\n');
+      selectedText = lines.slice(startLine - 1, endLine).join('\n');
+    } else {
+      selectedText = currentTarget.innerText || '';
+    }
+    return { text: selectedText, info: { startLine, endLine } };
+  };
+
+  const handleClick = (e: React.MouseEvent<HTMLElement>) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (annotation) {
+      onEditAnnotation(annotation, e.currentTarget);
+    } else {
+      onAnnotate(getSelectionData(e.currentTarget), e.currentTarget);
+    }
+  };
+
+  const Wrapper = inline ? 'span' : 'div';
+
+  return (
+    <Wrapper 
+      className={cn(
+        "relative group transition-all duration-200 rounded-md outline-none",
+        (isHovered || annotation) && "ring-2 cursor-pointer shadow-sm z-10",
+        annotation ? "ring-yellow-400 bg-yellow-50/20" : isHovered ? "ring-blue-400 bg-blue-50/40" : "",
+        inline ? "inline-block" : "block",
+        className
+      )}
+      onMouseEnter={(e: React.MouseEvent) => { e.stopPropagation(); setIsHovered(true); }}
+      onMouseLeave={(e: React.MouseEvent) => { e.stopPropagation(); setIsHovered(false); }}
+      onClick={handleClick}
+    >
+      {children}
+      {annotation ? (
+        <span 
+          className="absolute -top-3 -right-3 z-20 bg-yellow-500 text-white p-1.5 rounded-full shadow-md flex items-center justify-center hover:scale-110 transition-transform" 
+          title={annotation.note}
+        >
+          <MessageSquareText className="w-4 h-4" />
+        </span>
+      ) : isHovered ? (
+        <span className="absolute -top-3 -right-3 z-20 bg-blue-600 text-white p-1.5 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+          <MessageSquarePlus className="w-4 h-4" />
+        </span>
+      ) : null}
+    </Wrapper>
+  );
+}
