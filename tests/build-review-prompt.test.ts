@@ -1,37 +1,57 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buildReviewPrompt } from '../src/server/session.ts';
+import { buildReviewPrompt } from '../src/lib/review.ts';
 
-test('buildReviewPrompt groups notes by file and keeps line ranges', () => {
+test('buildReviewPrompt keeps anchors short and type-aware', () => {
   const prompt = buildReviewPrompt({
     rootPath: '/workspace',
     files: [
       {
-        id: 'docs/alpha.md',
-        name: 'alpha.md',
-        absolutePath: '/workspace/docs/alpha.md',
-        relativePath: 'docs/alpha.md',
-        content: '# Alpha',
+        relativePath: 'docs/spec.md',
+        id: 'docs/spec.md',
+        name: 'spec.md',
+        absolutePath: '/workspace/docs/spec.md',
+        content: '# Spec',
         lineCount: 1,
       },
     ],
     annotations: [
       {
-        annotationId: 'anno_1',
-        filePath: 'docs/alpha.md',
+        filePath: 'docs/spec.md',
         selection: { startLine: 1, endLine: 1 },
-        selectedText: '# Alpha',
-        note: 'Rewrite the heading to be more specific.',
-        createdAt: '2026-04-12T00:00:00.000Z',
-        updatedAt: '2026-04-12T00:00:00.000Z',
+        selectedText: '# A Very Long Heading That Should Be Trimmed For Fast AI Lookup',
+        note: 'Tighten the title so the document sounds more specific.',
+      },
+      {
+        filePath: 'docs/spec.md',
+        selection: { startLine: 3, endLine: 5 },
+        selectedText:
+          'This is a long paragraph that keeps going across multiple words and should not be copied in full.\n' +
+          'It has another sentence that helps the AI locate the block without wasting tokens.\n' +
+          'A final line makes the selection feel realistic.',
+        note: 'Shorten this paragraph and keep only the useful points.',
+      },
+      {
+        filePath: 'docs/spec.md',
+        selection: { startLine: 8, endLine: 10 },
+        selectedText:
+          '```ts\n' +
+          'export function renderThing() {\n' +
+          '  return "ok";\n' +
+          '}\n' +
+          '```',
+        note: 'Keep the example but reduce the extra commentary around it.',
       },
     ],
   });
 
-  assert.match(prompt, /\/workspace/);
-  assert.match(prompt, /## docs\/alpha\.md/);
-  assert.match(prompt, /L1-L1/);
-  assert.match(prompt, /Rewrite the heading to be more specific\./);
-  assert.match(prompt, /# Alpha/);
+  assert.match(prompt, /Review notes for \/workspace/);
+  assert.match(prompt, /Use the file path, line range, and short anchor text/);
+  assert.match(prompt, /## docs\/spec\.md \(3 notes\)/);
+  assert.match(prompt, /L1-L1 · heading · anchor: "# A Very Long Heading That.*Fast AI Lookup"/);
+  assert.match(prompt, /L3-L5 · paragraph · anchor: "This is a long parag.*realistic\."/);
+  assert.match(prompt, /L8-L10 · code block · anchor: "export function renderThing\(\) \{ … \}"/);
+  assert.doesNotMatch(prompt, /copied in full/);
+  assert.doesNotMatch(prompt, /another sentence that helps the AI locate the block without wasting tokens/);
 });

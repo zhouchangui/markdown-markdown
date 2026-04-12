@@ -2,6 +2,8 @@
 
 This repository is a Vite + React + TypeScript package that ships a Markdown review CLI plus a local browser UI.
 
+For agent-facing usage guidance, use the separate [`markdown-markdown-skill`](https://github.com/zhouchangui/markdown-markdown-skill) repository. Keep this repo focused on the CLI, local web service, and browser experience.
+
 ## Project Layout
 
 - `src/App.tsx` is the browser application shell.
@@ -20,11 +22,15 @@ This repository is a Vite + React + TypeScript package that ships a Markdown rev
 - Build production assets with `npm run build`.
 - Run TypeScript checks with `npm run lint`.
 - Run the test suite with `npm test`.
+- Publish releases through GitHub Actions on `v*` tags; avoid local `npm publish` except for bootstrap or debugging.
 
 ## Environment
 
 - Set `GEMINI_API_KEY` in `.env.local` before running features that depend on Gemini.
 - The browser UI falls back to a demo session in Vite dev mode if the local review server is unavailable.
+- If `cloudflared` is present, the CLI opens the review session through a public tunnel; otherwise it uses `localhost`.
+- Use `--cloudflare` to require a tunnel, `--no-cloudflare` to force localhost, `--output <file>` to persist the final JSON, and `--status-file <file>` to emit agent-friendly lifecycle updates.
+- Use `--browser system` if you want the review session to open in the system default browser instead of the compact app-style window.
 
 ## Working Rules
 

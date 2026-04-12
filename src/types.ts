@@ -5,6 +5,10 @@ export interface SelectionInfo {
   endColumn?: number;
 }
 
+export type BrowserMode = 'app' | 'system';
+
+export type CloudflareMode = 'auto' | 'required' | 'off';
+
 export interface Annotation {
   annotationId: string;
   filePath: string;
@@ -30,6 +34,36 @@ export interface ReviewSessionData {
   files: MarkdownFile[];
   annotations: Annotation[];
 }
+
+export interface ReviewLifecycleStatusBase {
+  sessionId: string;
+  rootPath: string;
+  mode: 'file' | 'directory';
+  browserMode: BrowserMode;
+  cloudflareMode: CloudflareMode;
+  reviewUrl: string;
+  publicUrl: string | null;
+  outputPath: string | null;
+  statusPath: string | null;
+  startedAt: string;
+  updatedAt: string;
+}
+
+export type ReviewLifecycleStatus =
+  | (ReviewLifecycleStatusBase & {
+      phase: 'running';
+    })
+  | (ReviewLifecycleStatusBase & {
+      annotationCount: number;
+      completedAt: string;
+      phase: 'completed';
+      submittedAt: string;
+    })
+  | (ReviewLifecycleStatusBase & {
+      completedAt: string;
+      error: string;
+      phase: 'failed';
+    });
 
 export interface ReviewSubmissionPayload {
   annotations: Annotation[];
