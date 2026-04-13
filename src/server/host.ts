@@ -218,6 +218,14 @@ export async function startReviewHost({
 
   app.post('/api/control/refresh', async (_request, response) => {
     try {
+      const current = await loadHostedSession(storeOptions, session.sessionId);
+      if (current.phase !== 'awaiting_refresh' && current.phase !== 'submitted_continue') {
+        response.status(409).json({
+          error: `Review session ${session.sessionId} is not waiting for refresh.`,
+        });
+        return;
+      }
+
       const refreshedFiles = await discoverMarkdownFiles(rootPath);
       latestResult = await writeSessionResult(session.sessionId, null, storeOptions);
       const nextRound = await incrementSessionRound(

@@ -2,7 +2,7 @@
 
 Local Markdown review and annotation CLI.
 
-Point it at a single Markdown file or a directory of Markdown files, make annotations in the browser, then submit once you are done. The command exits and prints a JSON payload that can be handed to an AI system or another automation step.
+Point it at a single Markdown file or a directory of Markdown files, review them in the browser, then hand the structured result back to an AI system or another automation step.
 
 ## Companion Skill
 
@@ -33,6 +33,47 @@ Releases are handled by GitHub Actions. Push a tag that starts with `v` such as 
 The workflow uses GitHub Actions trusted publishing, so no npm token needs to be stored in the repository.
 
 ## Use
+
+### Async review loop
+
+The primary agent-facing flow is asynchronous:
+
+```bash
+npx markdown-markdown review create --browser system ./docs/spec.md
+```
+
+`review create` starts a single active review session, opens the browser UI, and prints a JSON payload with:
+
+- `sessionId`
+- `reviewUrl`
+- `controlUrl`
+- `publicUrl`
+- `round`
+- `phase`
+
+Then the agent waits for user action:
+
+```bash
+npx markdown-markdown review wait
+```
+
+When the user clicks `结束 review`, `review wait` returns a `finish_review` payload.
+
+When the user clicks `吸收修改后再给我看`, `review wait` returns a `continue_review` payload. After the agent edits files, it should request the next round:
+
+```bash
+npx markdown-markdown review refresh
+```
+
+When the session is done, clean it up explicitly:
+
+```bash
+npx markdown-markdown review close
+```
+
+The browser UI keeps the document readable during `continue_review`, but it locks annotation edits until the next round is refreshed. The browser tab title also follows the current file name and review status, which helps when you have multiple tabs open.
+
+### Legacy one-shot mode
 
 ```bash
 npx markdown-markdown ./docs
@@ -75,21 +116,23 @@ The CLI will:
 - use a public Cloudflare tunnel when `cloudflared` is installed, unless you pass `--no-cloudflare`
 - fail fast with a clear install message when you pass `--cloudflare` but `cloudflared` is missing
 - let you annotate headings, paragraphs, blockquotes, lists, tables, code blocks, images, and horizontal rules
-- submit the annotations and close the browser
-- print the final JSON result to stdout
+- support two review actions in the browser: `结束 review` and `吸收修改后再给我看`
+- print the structured review result to stdout
 - optionally write the final JSON to `--output`
 - optionally write running/completed/failed status snapshots to `--status-file`
 
 ## Output
 
-The submitted JSON includes:
+The review result JSON includes:
 
 - `rootPath`
 - `mode`
 - `files`
 - `annotations`
 - `prompt`
-- `submittedAt`
+- `submittedAt` or `abandonedAt`
+- `action` when the user submits (`finish_review` or `continue_review`)
+- `round`
 
 The `prompt` field is a ready-to-send Markdown summary of the requested changes, grouped by file with short anchor text and line ranges so an AI can locate the target block without extra token cost.
 

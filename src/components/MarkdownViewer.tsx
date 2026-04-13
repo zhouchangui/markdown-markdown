@@ -12,11 +12,12 @@ import { cn } from '../lib/utils';
 interface MarkdownViewerProps {
   file: MarkdownFile;
   annotations: Annotation[];
+  annotationsLocked?: boolean;
   onSaveAnnotation: (annotationId: string | undefined, note: string, selection: { text: string, info: SelectionInfo }) => void;
   onDeleteAnnotation: (annotationId: string) => void;
 }
 
-export function MarkdownViewer({ file, annotations, onSaveAnnotation, onDeleteAnnotation }: MarkdownViewerProps) {
+export function MarkdownViewer({ file, annotations, annotationsLocked = false, onSaveAnnotation, onDeleteAnnotation }: MarkdownViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeForm, setActiveForm] = useState<{
     annotationId?: string;
@@ -38,6 +39,10 @@ export function MarkdownViewer({ file, annotations, onSaveAnnotation, onDeleteAn
   };
 
   const handleBlockAnnotate = (selection: { text: string, info: SelectionInfo }, target: HTMLElement) => {
+    if (annotationsLocked) {
+      return;
+    }
+
     setActiveForm({
       selection,
       position: getTargetPosition(target)
@@ -45,6 +50,10 @@ export function MarkdownViewer({ file, annotations, onSaveAnnotation, onDeleteAn
   };
 
   const handleEditAnnotation = (annotation: Annotation, target: HTMLElement) => {
+    if (annotationsLocked) {
+      return;
+    }
+
     setActiveForm({
       annotationId: annotation.annotationId,
       initialNote: annotation.note,
@@ -69,7 +78,7 @@ export function MarkdownViewer({ file, annotations, onSaveAnnotation, onDeleteAn
 
   useEffect(() => {
     setActiveForm(null);
-  }, [file.id]);
+  }, [annotationsLocked, file.id]);
 
   // Close form when clicking outside
   useEffect(() => {
@@ -88,32 +97,32 @@ export function MarkdownViewer({ file, annotations, onSaveAnnotation, onDeleteAn
   };
 
   const components = {
-    p: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><p {...props}>{children}</p></HoverableBlock>,
-    h1: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><h1 {...props}>{children}</h1></HoverableBlock>,
-    h2: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><h2 {...props}>{children}</h2></HoverableBlock>,
-    h3: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><h3 {...props}>{children}</h3></HoverableBlock>,
-    h4: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><h4 {...props}>{children}</h4></HoverableBlock>,
-    h5: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><h5 {...props}>{children}</h5></HoverableBlock>,
-    h6: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><h6 {...props}>{children}</h6></HoverableBlock>,
+    p: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked}><p {...props}>{children}</p></HoverableBlock>,
+    h1: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked}><h1 {...props}>{children}</h1></HoverableBlock>,
+    h2: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked}><h2 {...props}>{children}</h2></HoverableBlock>,
+    h3: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked}><h3 {...props}>{children}</h3></HoverableBlock>,
+    h4: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked}><h4 {...props}>{children}</h4></HoverableBlock>,
+    h5: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked}><h5 {...props}>{children}</h5></HoverableBlock>,
+    h6: ({node, children, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked}><h6 {...props}>{children}</h6></HoverableBlock>,
     li: ({node, children, ...props}: any) => (
-      <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} className="my-1">
+      <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked} className="my-1">
         <li {...props}>{children}</li>
       </HoverableBlock>
     ),
     ul: ({children, ...props}: any) => <ul {...props} className="list-disc pl-6 my-4 space-y-1">{children}</ul>,
     ol: ({children, ...props}: any) => <ol {...props} className="list-decimal pl-6 my-4 space-y-1">{children}</ol>,
     blockquote: ({node, children, ...props}: any) => (
-      <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} className="border-l-4 border-slate-200 pl-4 italic my-4">
+      <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked} className="border-l-4 border-slate-200 pl-4 italic my-4">
         <blockquote {...props}>{children}</blockquote>
       </HoverableBlock>
     ),
-    hr: ({node, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)}><hr {...props} className="my-8 border-t border-slate-200" /></HoverableBlock>,
+    hr: ({node, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked}><hr {...props} className="my-8 border-t border-slate-200" /></HoverableBlock>,
     table: ({node, children, ...props}: any) => (
-      <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} className="my-6 overflow-x-auto rounded-lg border border-slate-200">
+      <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked} className="my-6 overflow-x-auto rounded-lg border border-slate-200">
         <table {...props} className="min-w-full divide-y divide-slate-200">{children}</table>
       </HoverableBlock>
     ),
-    img: ({node, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} inline><img {...props} className="max-w-full h-auto rounded-xl shadow-md my-4" /></HoverableBlock>,
+    img: ({node, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked} inline><img {...props} className="max-w-full h-auto rounded-xl shadow-md my-4" /></HoverableBlock>,
     code({node, inline, className, children, ...props}: any) {
       const match = /language-(\w+)/.exec(className || '');
       const language = match ? match[1] : '';
@@ -121,7 +130,7 @@ export function MarkdownViewer({ file, annotations, onSaveAnnotation, onDeleteAn
 
       if (!inline && match) {
         return (
-          <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} className="my-6">
+          <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked} className="my-6">
             {isMermaid ? (
               <Mermaid chart={String(children).replace(/\n$/, '')} />
             ) : (

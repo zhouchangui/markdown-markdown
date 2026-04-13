@@ -8,6 +8,7 @@ interface HoverableBlockProps {
   node?: any;
   fileContent: string;
   annotation?: Annotation;
+  annotationsLocked?: boolean;
   onAnnotate: (selection: { text: string, info: SelectionInfo }, target: HTMLElement) => void;
   onEditAnnotation: (annotation: Annotation, target: HTMLElement) => void;
   className?: string;
@@ -19,6 +20,7 @@ export function HoverableBlock({
   node, 
   fileContent, 
   annotation,
+  annotationsLocked = false,
   onAnnotate, 
   onEditAnnotation,
   className,
@@ -43,6 +45,10 @@ export function HoverableBlock({
   };
 
   const handleClick = (e: React.MouseEvent<HTMLElement>) => {
+    if (annotationsLocked) {
+      return;
+    }
+
     e.stopPropagation();
     e.preventDefault();
     if (annotation) {
@@ -58,24 +64,33 @@ export function HoverableBlock({
     <Wrapper 
       className={cn(
         "relative group transition-all duration-200 rounded-md outline-none",
-        (isHovered || annotation) && "ring-2 cursor-pointer shadow-sm z-10",
+        (isHovered || annotation) && !annotationsLocked && "ring-2 cursor-pointer shadow-sm z-10",
         annotation ? "ring-yellow-400 bg-yellow-50/20" : isHovered ? "ring-blue-400 bg-blue-50/40" : "",
         inline ? "inline-block" : "block",
         className
       )}
-      onMouseEnter={(e: React.MouseEvent) => { e.stopPropagation(); setIsHovered(true); }}
-      onMouseLeave={(e: React.MouseEvent) => { e.stopPropagation(); setIsHovered(false); }}
-      onClick={handleClick}
+      onMouseEnter={(e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!annotationsLocked) {
+          setIsHovered(true);
+        }
+      }}
+      onMouseLeave={(e: React.MouseEvent) => {
+        e.stopPropagation();
+        setIsHovered(false);
+      }}
+      onClick={annotationsLocked ? undefined : handleClick}
     >
       {children}
-      {annotation ? (
+      {annotation && !annotationsLocked ? (
         <span 
           className="absolute -top-3 -right-3 z-20 bg-yellow-500 text-white p-1.5 rounded-full shadow-md flex items-center justify-center hover:scale-110 transition-transform" 
           title={annotation.note}
         >
           <MessageSquareText className="w-4 h-4" />
         </span>
-      ) : (
+      ) : null}
+      {!annotation && !annotationsLocked ? (
         <span className={cn(
           "absolute -top-3 -right-3 z-20 bg-blue-600 text-white p-1.5 rounded-full shadow-md transition-all flex items-center justify-center",
           isHovered ? "opacity-100 scale-100" : "opacity-0 scale-75 md:opacity-0",
@@ -83,7 +98,15 @@ export function HoverableBlock({
         )}>
           <MessageSquarePlus className="w-4 h-4" />
         </span>
-      )}
+      ) : null}
+      {annotation && annotationsLocked ? (
+        <span 
+          className="absolute -top-3 -right-3 z-20 bg-yellow-500 text-white p-1.5 rounded-full shadow-md flex items-center justify-center"
+          title={annotation.note}
+        >
+          <MessageSquareText className="w-4 h-4" />
+        </span>
+      ) : null}
     </Wrapper>
   );
 }

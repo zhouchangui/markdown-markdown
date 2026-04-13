@@ -3,13 +3,14 @@ import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import type { ReviewResult, ReviewSessionData, ReviewSessionRecord } from '../types.js';
+import type { ReviewResult, ReviewSessionData, ReviewSessionRecord, ReviewSessionRuntime } from '../types.js';
 
 const DEFAULT_STATE_ROOT = path.join(tmpdir(), 'markdown-markdown');
 const ACTIVE_SESSION_FILE = 'active-session.json';
 const SESSION_FILE = 'session.json';
 const RESULT_FILE = 'result.json';
 const EVENTS_FILE = 'events.log';
+const RUNTIME_FILE = 'runtime.json';
 
 interface ActiveSessionPointer {
   sessionId: string;
@@ -44,6 +45,10 @@ function sessionFilePath(stateRoot: string, sessionId: string): string {
 
 function resultFilePath(stateRoot: string, sessionId: string): string {
   return path.join(sessionDirectory(stateRoot, sessionId), RESULT_FILE);
+}
+
+function runtimeFilePath(stateRoot: string, sessionId: string): string {
+  return path.join(sessionDirectory(stateRoot, sessionId), RUNTIME_FILE);
 }
 
 function eventsFilePath(stateRoot: string, sessionId: string): string {
@@ -185,6 +190,45 @@ export async function readSessionResult(
   options: SessionStoreOptions = {},
 ): Promise<ReviewResult | null> {
   return readJsonFile<ReviewResult>(resultFilePath(resolveStateRoot(options), sessionId));
+}
+
+export async function writeSessionRuntime(
+  sessionId: string,
+  runtime: Omit<ReviewSessionRuntime, 'sessionId'>,
+  options: SessionStoreOptions = {},
+): Promise<ReviewSessionRuntime> {
+  const stateRoot = resolveStateRoot(options);
+  const payload: ReviewSessionRuntime = {
+    ...runtime,
+    sessionId,
+  };
+
+  await writeJsonFile(runtimeFilePath(stateRoot, sessionId), payload);
+  await appendSessionEvent(stateRoot, sessionId, 'session.runtime', {
+    controlUrl: payload.controlUrl,
+    publicUrl: payload.publicUrl,
+    reviewUrl: payload.reviewUrl,
+  });
+
+  return payload;
+}
+
+export async function readSessionRuntime(
+  sessionId: string,
+  options: SessionStoreOptions = {},
+): Promise<ReviewSessionRuntime | null> {
+  return readJsonFile<ReviewSessionRuntime>(runtimeFilePath(resolveStateRoot(options), sessionId));
+}
+
+export async function readActiveSessionRuntime(
+  options: SessionStoreOptions = {},
+): Promise<ReviewSessionRuntime | null> {
+  const activeSession = await getActiveSession(options);
+  if (!activeSession) {
+    return null;
+  }
+
+  return readSessionRuntime(activeSession.sessionId, options);
 }
 
 export async function incrementSessionRound(

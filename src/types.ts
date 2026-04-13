@@ -51,6 +51,17 @@ export interface ReviewSessionData {
   round?: number;
 }
 
+export interface ReviewSessionRuntime {
+  sessionId: string;
+  browserMode: BrowserMode;
+  cloudflareMode: CloudflareMode;
+  controlUrl: string;
+  hostPid: number;
+  publicUrl: string | null;
+  reviewUrl: string;
+  startedAt: string;
+}
+
 export interface ReviewLifecycleStatusBase {
   action?: ReviewAction;
   sessionId: string;

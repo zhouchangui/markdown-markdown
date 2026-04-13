@@ -304,4 +304,3 @@ sure the file is long enough to stress scrolling and navigation.
 
 The document ends here, but the review should still feel complete because the structure
 above has already covered the major Markdown features that the app currently supports.
-

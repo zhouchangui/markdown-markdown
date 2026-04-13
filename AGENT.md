@@ -24,6 +24,15 @@ For agent-facing usage guidance, use the separate [`markdown-markdown-skill`](ht
 - Run the test suite with `npm test`.
 - Publish releases through GitHub Actions on `v*` tags; avoid local `npm publish` except for bootstrap or debugging.
 
+## Async Review CLI
+
+- Prefer the async commands for agent workflows: `markdown-markdown review create`, `review wait`, `review refresh`, and `review close`.
+- `review create` starts the single active review session and opens the browser.
+- `review wait` is the source of truth for user intent. It returns either `finish_review`, `continue_review`, or an `abandoned` result.
+- If `review wait` returns `continue_review`, edit the files in the current workspace context, then run `review refresh` to start the next round.
+- If `review wait` returns `abandoned`, stop and ask the user whether to continue without review or start a fresh review session.
+- The browser UI stays readable during `awaiting_refresh`, but annotation edits are intentionally locked until the next round is ready.
+
 ## Release Workflow
 
 - Treat `main` as the source of truth.
