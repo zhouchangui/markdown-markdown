@@ -1,7 +1,7 @@
 {
   "name": "markdown-markdown",
   "description": "Local Markdown review and annotation CLI",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "license": "MIT",
   "repository": {
