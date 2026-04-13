@@ -9,6 +9,19 @@ export type BrowserMode = 'app' | 'system';
 
 export type CloudflareMode = 'auto' | 'required' | 'off';
 
+export type ReviewAction = 'finish_review' | 'continue_review';
+
+export type ReviewLifecyclePhase =
+  | 'idle'
+  | 'running'
+  | 'waiting_for_review'
+  | 'submitted_finish'
+  | 'submitted_continue'
+  | 'awaiting_refresh'
+  | 'abandoned'
+  | 'completed'
+  | 'failed';
+
 export interface Annotation {
   annotationId: string;
   filePath: string;
@@ -29,13 +42,17 @@ export interface MarkdownFile {
 }
 
 export interface ReviewSessionData {
+  sessionId?: string;
   rootPath: string;
   mode: 'file' | 'directory';
   files: MarkdownFile[];
   annotations: Annotation[];
+  phase?: ReviewLifecyclePhase;
+  round?: number;
 }
 
 export interface ReviewLifecycleStatusBase {
+  action?: ReviewAction;
   sessionId: string;
   rootPath: string;
   mode: 'file' | 'directory';
@@ -46,12 +63,20 @@ export interface ReviewLifecycleStatusBase {
   outputPath: string | null;
   statusPath: string | null;
   startedAt: string;
+  round?: number;
   updatedAt: string;
 }
 
 export type ReviewLifecycleStatus =
   | (ReviewLifecycleStatusBase & {
-      phase: 'running';
+      phase:
+        | 'idle'
+        | 'running'
+        | 'waiting_for_review'
+        | 'submitted_finish'
+        | 'submitted_continue'
+        | 'awaiting_refresh'
+        | 'abandoned';
     })
   | (ReviewLifecycleStatusBase & {
       annotationCount: number;
@@ -67,9 +92,12 @@ export type ReviewLifecycleStatus =
 
 export interface ReviewSubmissionPayload {
   annotations: Annotation[];
+  action?: ReviewAction;
 }
 
 export interface ReviewSubmissionResult extends ReviewSessionData {
+  action: ReviewAction;
   prompt: string;
+  round: number;
   submittedAt: string;
 }

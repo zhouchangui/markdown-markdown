@@ -211,7 +211,7 @@ export default function App() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ annotations }),
+        body: JSON.stringify({ action: 'finish_review', annotations }),
       });
 
       if (!response.ok) {
