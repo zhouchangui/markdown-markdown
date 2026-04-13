@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -7,18 +8,33 @@ import { MarkdownFile, SelectionInfo, Annotation } from '../types';
 import { Mermaid } from './Mermaid';
 import { HoverableBlock } from './HoverableBlock';
 import { InlineAnnotationForm } from './InlineAnnotationForm';
+import { buildAssetRequestUrl, isRemoteAssetSrc } from '../lib/asset-url';
+import { getFigureLabelText, isFigureLabelPlaceholder } from '../lib/figure-placeholder';
+import { normalizeRenderableMarkdown } from '../lib/markdown-content';
+import {
+  MARKDOWN_FIGURE_LABEL_CLASS_NAME,
+  MARKDOWN_IMAGE_CLASS_NAME,
+  MARKDOWN_IMAGE_WRAPPER_CLASS_NAME,
+  MARKDOWN_VIEWER_CONTAINER_CLASS_NAME,
+  MARKDOWN_VIEWER_CONTENT_CLASS_NAME,
+} from '../lib/markdown-layout';
 import { cn } from '../lib/utils';
 
 interface MarkdownViewerProps {
   file: MarkdownFile;
   annotations: Annotation[];
   annotationsLocked?: boolean;
-  onSaveAnnotation: (annotationId: string | undefined, note: string, selection: { text: string, info: SelectionInfo }) => void;
+  onSaveAnnotation: (
+    annotationId: string | undefined,
+    note: string,
+    selection: { text: string, info: SelectionInfo },
+  ) => void;
   onDeleteAnnotation: (annotationId: string) => void;
 }
 
 export function MarkdownViewer({ file, annotations, annotationsLocked = false, onSaveAnnotation, onDeleteAnnotation }: MarkdownViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [activeForm, setActiveForm] = useState<{
     annotationId?: string;
     initialNote?: string;
@@ -38,12 +54,42 @@ export function MarkdownViewer({ file, annotations, annotationsLocked = false, o
     };
   };
 
+  const focusAnnotationInput = () => {
+    const textarea = textareaRef.current;
+    if (!textarea) {
+      return;
+    }
+
+    textarea.focus({ preventScroll: true });
+    const end = textarea.value.length;
+    textarea.setSelectionRange(end, end);
+  };
+
+  const resolveImageSrc = (src: unknown): string | undefined => {
+    if (typeof src !== 'string' || src.trim().length === 0) {
+      return undefined;
+    }
+
+    if (isRemoteAssetSrc(src)) {
+      return src;
+    }
+
+    return buildAssetRequestUrl(file.absolutePath, src);
+  };
+
+  const openAnnotationForm = (nextForm: NonNullable<typeof activeForm>) => {
+    flushSync(() => {
+      setActiveForm(nextForm);
+    });
+    focusAnnotationInput();
+  };
+
   const handleBlockAnnotate = (selection: { text: string, info: SelectionInfo }, target: HTMLElement) => {
     if (annotationsLocked) {
       return;
     }
 
-    setActiveForm({
+    openAnnotationForm({
       selection,
       position: getTargetPosition(target)
     });
@@ -54,7 +100,7 @@ export function MarkdownViewer({ file, annotations, annotationsLocked = false, o
       return;
     }
 
-    setActiveForm({
+    openAnnotationForm({
       annotationId: annotation.annotationId,
       initialNote: annotation.note,
       selection: { text: annotation.selectedText, info: annotation.selection },
@@ -122,7 +168,38 @@ export function MarkdownViewer({ file, annotations, annotationsLocked = false, o
         <table {...props} className="min-w-full divide-y divide-slate-200">{children}</table>
       </HoverableBlock>
     ),
-    img: ({node, ...props}: any) => <HoverableBlock node={node} fileContent={file.content} onAnnotate={handleBlockAnnotate} onEditAnnotation={handleEditAnnotation} annotation={getAnnotationForNode(node)} annotationsLocked={annotationsLocked} inline><img {...props} className="max-w-full h-auto rounded-xl shadow-md my-4" /></HoverableBlock>,
+    img: ({node, src, alt, ...props}: any) => {
+      const annotation = getAnnotationForNode(node);
+
+      if (isFigureLabelPlaceholder(src, alt)) {
+        return (
+          <HoverableBlock
+            node={node}
+            fileContent={file.content}
+            onAnnotate={handleBlockAnnotate}
+            onEditAnnotation={handleEditAnnotation}
+            annotation={annotation}
+            annotationsLocked={annotationsLocked}
+          >
+            <div className={MARKDOWN_FIGURE_LABEL_CLASS_NAME}>{getFigureLabelText(alt)}</div>
+          </HoverableBlock>
+        );
+      }
+
+      return (
+        <HoverableBlock
+          node={node}
+          fileContent={file.content}
+          onAnnotate={handleBlockAnnotate}
+          onEditAnnotation={handleEditAnnotation}
+          annotation={annotation}
+          annotationsLocked={annotationsLocked}
+          className={MARKDOWN_IMAGE_WRAPPER_CLASS_NAME}
+        >
+          <img {...props} alt={alt} src={resolveImageSrc(src)} className={MARKDOWN_IMAGE_CLASS_NAME} />
+        </HoverableBlock>
+      );
+    },
     code({node, inline, className, children, ...props}: any) {
       const match = /language-(\w+)/.exec(className || '');
       const language = match ? match[1] : '';
@@ -151,14 +228,16 @@ export function MarkdownViewer({ file, annotations, annotationsLocked = false, o
     }
   };
 
+  const renderableContent = normalizeRenderableMarkdown(file.content);
+
   return (
-    <div ref={containerRef} className="flex-1 overflow-y-auto p-4 md:p-8 relative">
-      <div className="max-w-3xl mx-auto markdown-body prose prose-slate prose-a:text-blue-600 relative">
+    <div ref={containerRef} className={MARKDOWN_VIEWER_CONTAINER_CLASS_NAME}>
+      <div className={MARKDOWN_VIEWER_CONTENT_CLASS_NAME}>
         <ReactMarkdown 
           remarkPlugins={[remarkGfm]}
           components={components}
         >
-          {file.content}
+          {renderableContent}
         </ReactMarkdown>
       </div>
 
@@ -170,6 +249,7 @@ export function MarkdownViewer({ file, annotations, annotationsLocked = false, o
           onSave={handleSave}
           onCancel={() => setActiveForm(null)}
           onDelete={activeForm.annotationId ? handleDelete : undefined}
+          textareaRef={textareaRef}
         />
       )}
     </div>

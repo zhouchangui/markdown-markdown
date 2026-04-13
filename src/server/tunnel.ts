@@ -11,6 +11,15 @@ export interface CloudflaredTunnelHandle {
 export interface LaunchCloudflaredTunnelOptions {
   executableCandidates?: string[];
   timeoutMs?: number;
+  readyPath?: string;
+  readyTimeoutMs?: number;
+  readyIntervalMs?: number;
+}
+
+export interface WaitForReviewUrlReadyOptions {
+  path?: string;
+  timeoutMs?: number;
+  intervalMs?: number;
 }
 
 const TUNNEL_CANDIDATES: Record<string, string[]> = {
@@ -47,6 +56,44 @@ export function hasCloudflaredExecutable(): boolean {
 function extractPublicUrl(output: string): string | null {
   const match = output.match(/https:\/\/[^\s"'`]+\.trycloudflare\.com/);
   return match?.[0] ?? null;
+}
+
+function sleep(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+}
+
+export async function waitForReviewUrlReady(
+  baseUrl: string,
+  options: WaitForReviewUrlReadyOptions = {},
+): Promise<void> {
+  const path = options.path ?? '/api/session';
+  const timeoutMs = options.timeoutMs ?? 15_000;
+  const intervalMs = options.intervalMs ?? 250;
+  const deadline = Date.now() + timeoutMs;
+  let lastError: unknown = null;
+
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(new URL(path, baseUrl).toString(), {
+        method: 'GET',
+      });
+
+      if (response.ok) {
+        return;
+      }
+
+      lastError = new Error(`Unexpected status ${response.status} from ${baseUrl}${path}`);
+    } catch (error) {
+      lastError = error;
+    }
+
+    await sleep(intervalMs);
+  }
+
+  const suffix = lastError instanceof Error ? ` Last error: ${lastError.message}` : '';
+  throw new Error(`Timed out waiting for review URL to become ready at ${baseUrl}${path}.${suffix}`);
 }
 
 function stopProcess(childProcess: ChildProcess | null): Promise<void> {
@@ -160,6 +207,11 @@ export async function launchCloudflaredTunnel(
 
   try {
     const publicUrl = await publicUrlPromise;
+    await waitForReviewUrlReady(publicUrl, {
+      path: options.readyPath,
+      timeoutMs: options.readyTimeoutMs,
+      intervalMs: options.readyIntervalMs,
+    });
 
     return {
       process: childProcess,

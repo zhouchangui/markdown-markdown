@@ -1,5 +1,5 @@
 import { MarkdownFile } from '../types';
-import { FileText, Folder, Plus } from 'lucide-react';
+import { FileText, Folder } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 interface SidebarProps {
@@ -14,11 +14,8 @@ export function Sidebar({ files, activeFileId, onSelectFile }: SidebarProps) {
       <div className="p-4 border-b border-gray-200 flex items-center justify-between">
         <h2 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
           <Folder className="w-4 h-4" />
-          项目文件
+          Project Files
         </h2>
-        <button className="p-1 hover:bg-gray-100 rounded text-gray-500" title="新建文件 (Mock)">
-          <Plus className="w-4 h-4" />
-        </button>
       </div>
       <div className="flex-1 overflow-y-auto p-2">
         {files.map(file => (

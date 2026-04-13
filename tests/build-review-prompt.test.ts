@@ -55,3 +55,32 @@ test('buildReviewPrompt keeps anchors short and type-aware', () => {
   assert.doesNotMatch(prompt, /copied in full/);
   assert.doesNotMatch(prompt, /another sentence that helps the AI locate the block without wasting tokens/);
 });
+
+test('buildReviewPrompt includes the optional extra instructions', () => {
+  const prompt = buildReviewPrompt({
+    rootPath: '/workspace',
+    files: [
+      {
+        relativePath: 'docs/spec.md',
+        id: 'docs/spec.md',
+        name: 'spec.md',
+        absolutePath: '/workspace/docs/spec.md',
+        content: '# Spec',
+        lineCount: 1,
+      },
+    ],
+    annotations: [
+      {
+        filePath: 'docs/spec.md',
+        selection: { startLine: 1, endLine: 1 },
+        selectedText: '# Title',
+        note: 'Make the title more specific.',
+      },
+    ],
+    extraInstructions: 'Keep the wording aligned with the product name.',
+  });
+
+  assert.match(prompt, /Make the title more specific\./);
+  assert.match(prompt, /Additional instructions for the reviewer:/);
+  assert.match(prompt, /Keep the wording aligned with the product name\./);
+});

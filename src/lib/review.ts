@@ -24,6 +24,7 @@ export interface ReviewPromptInput {
   rootPath: string;
   files: ReviewPromptFile[];
   annotations: ReviewPromptAnnotation[];
+  extraInstructions?: string;
 }
 
 type PromptBlockKind = 'heading' | 'blockquote' | 'list item' | 'table' | 'code block' | 'image' | 'separator' | 'paragraph';
@@ -153,7 +154,7 @@ function formatSnippet(selectedText: string, kind: PromptBlockKind): string {
   return `${truncateMiddle(firstLine, 34)} … ${truncateMiddle(lastLine, 34)}`;
 }
 
-export function buildReviewPrompt({ rootPath, files, annotations }: ReviewPromptInput): string {
+export function buildReviewPrompt({ rootPath, files, annotations, extraInstructions }: ReviewPromptInput): string {
   const sections = files
     .map((file) => {
       const fileAnnotations = annotations.filter((annotation) => annotation.filePath === file.relativePath);
@@ -186,9 +187,16 @@ export function buildReviewPrompt({ rootPath, files, annotations }: ReviewPrompt
     '',
   ];
 
-  if (sections.length === 0) {
-    return [...header, 'No annotations were submitted.'].join('\n');
+  const extraInstructionsBlock = extraInstructions?.trim();
+  const promptParts = [...header];
+
+  if (extraInstructionsBlock) {
+    promptParts.push('Additional instructions for the reviewer:', extraInstructionsBlock, '');
   }
 
-  return [...header, ...sections].join('\n');
+  if (sections.length === 0) {
+    return [...promptParts, 'No annotations were submitted.'].join('\n');
+  }
+
+  return [...promptParts, ...sections].join('\n');
 }

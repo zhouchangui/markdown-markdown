@@ -104,6 +104,7 @@ export type ReviewLifecycleStatus =
 export interface ReviewSubmissionPayload {
   annotations: Annotation[];
   action?: ReviewAction;
+  extraInstructions?: string;
 }
 
 export interface ReviewSubmissionResult extends ReviewSessionData {

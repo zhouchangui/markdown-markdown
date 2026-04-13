@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Copy, Eye, Loader2, Menu, RefreshCcw, Send, Terminal, X } from 'lucide-react';
+import { CheckCircle2, Copy, Eye, FileText, Loader2, Menu, MessageSquareText, RefreshCcw, Send, Terminal, X } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -7,6 +7,7 @@ import { Sidebar } from './components/Sidebar';
 import { MarkdownViewer } from './components/MarkdownViewer';
 import { buildReviewPrompt } from './lib/review';
 import { buildReviewDocumentTitle, getReviewPhaseLabel } from './lib/document-title';
+import { ACTIVE_FILE_PANE_CLASS_NAME } from './lib/markdown-layout';
 import { cn } from './lib/utils';
 import type {
   Annotation,
@@ -17,23 +18,23 @@ import type {
   ReviewSubmissionResult,
 } from './types';
 
-const DEMO_MARKDOWN = `# Markdown 审阅标注 Web 设计草案 v1
+const DEMO_MARKDOWN = `# Markdown Review Demo Draft v1
 
-日期：2026-04-12
-负责人：贾维斯
-状态：待确认
+Date: 2026-04-12
+Owner: Jarvis
+Status: Pending confirmation
 
-## 1. 目标
+## 1. Goal
 
-实现一个本地优先的 Markdown 审阅标注网页，用于：
+Build a local-first Markdown review and annotation page for:
 
-- 打开本地 Markdown 文件
-- 预览渲染结果
-- 选中一行 / 段落 / 块并添加标注
+- Opening local Markdown files
+- Previewing rendered output
+- Selecting a line, paragraph, or block and adding an annotation
 
-## 2. 代码示例
+## 2. Code Example
 
-下面是一个简单的 React 组件示例：
+Here is a simple React component example:
 
 \`\`\`tsx
 import React from 'react';
@@ -43,7 +44,7 @@ export function HelloWorld() {
 }
 \`\`\`
 
-## 3. 流程图示例
+## 3. Diagram Example
 
 \`\`\`mermaid
 graph TD;
@@ -53,14 +54,14 @@ graph TD;
     C-->D;
 \`\`\`
 
-## 4. 表格示例
+## 4. Table Example
 
-| 功能 | 状态 | 优先级 |
+| Feature | Status | Priority |
 | :--- | :---: | :---: |
-| Markdown 渲染 | ✅ 完成 | 高 |
-| 悬浮高亮标注 | ✅ 完成 | 高 |
-| 流程图支持 | ✅ 完成 | 中 |
-| 代码高亮 | ✅ 完成 | 中 |
+| Markdown rendering | ✅ Done | High |
+| Hover annotations | ✅ Done | High |
+| Diagram support | ✅ Done | Medium |
+| Code highlighting | ✅ Done | Medium |
 
 ---
 `;
@@ -102,6 +103,7 @@ export default function App() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedResult, setSubmittedResult] = useState<ReviewSubmissionResult | null>(null);
+  const [extraInstructions, setExtraInstructions] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -128,7 +130,7 @@ export default function App() {
             setSession(demoSession);
             setAnnotations([]);
             setActiveFileId(demoSession.files[0]?.id ?? '');
-            setSessionWarning('未连接到本地审阅服务，当前运行在示例模式。');
+            setSessionWarning('Not connected to the local review service. Running in demo mode.');
           } else {
             setSessionError(error instanceof Error ? error.message : 'Failed to load review session.');
           }
@@ -162,6 +164,7 @@ export default function App() {
         rootPath: session.rootPath,
         files: session.files,
         annotations,
+        extraInstructions,
       })
     : '';
 
@@ -171,7 +174,7 @@ export default function App() {
   const isFinished = reviewPhase === 'completed' || submittedResult?.action === 'finish_review';
   const annotationsLocked = isWaitingForRefresh || isFinished;
   const annotationCount = annotations.length;
-  const sessionLabel = session?.mode === 'directory' ? '目录审阅' : '单文件审阅';
+  const sessionLabel = session?.mode === 'directory' ? 'Directory review' : 'Single-file review';
   const reviewRound = session?.round ?? 1;
 
   useEffect(() => {
@@ -213,7 +216,7 @@ export default function App() {
         } catch (error) {
           if (!cancelled) {
             setSessionWarning(
-              error instanceof Error ? `等待 AI 刷新下一轮内容中：${error.message}` : '等待 AI 刷新下一轮内容中。',
+              error instanceof Error ? `Waiting for AI to refresh the next round: ${error.message}` : 'Waiting for AI to refresh the next round.',
             );
           }
         }
@@ -322,7 +325,7 @@ export default function App() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ action, annotations }),
+        body: JSON.stringify({ action, annotations, extraInstructions }),
       });
 
       if (!response.ok) {
@@ -345,7 +348,7 @@ export default function App() {
       <div className="flex h-screen w-full items-center justify-center bg-slate-950 text-slate-100">
         <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 shadow-2xl backdrop-blur">
           <Loader2 className="h-5 w-5 animate-spin text-sky-400" />
-          <span className="text-sm font-medium">正在加载 Markdown 审阅会话…</span>
+          <span className="text-sm font-medium">Loading Markdown review session…</span>
         </div>
       </div>
     );
@@ -357,16 +360,16 @@ export default function App() {
         <div className="max-w-lg rounded-2xl border border-red-500/30 bg-red-500/10 p-6 shadow-2xl">
           <div className="flex items-center gap-3 text-red-300">
             <Terminal className="h-5 w-5" />
-            <h1 className="text-lg font-semibold">会话启动失败</h1>
+            <h1 className="text-lg font-semibold">Session startup failed</h1>
           </div>
-          <p className="mt-3 text-sm leading-6 text-red-100/90">{sessionError ?? '无法加载会话。'}</p>
+          <p className="mt-3 text-sm leading-6 text-red-100/90">{sessionError ?? 'Unable to load the session.'}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="relative flex h-screen w-full overflow-hidden bg-slate-50 text-slate-900">
+    <div className="relative flex h-[100dvh] w-full overflow-hidden bg-slate-50 text-slate-900">
       <AnimatePresence>
         {isSidebarOpen && (
           <>
@@ -396,35 +399,88 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col bg-white">
+      <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col bg-white">
         <div className="sticky top-0 z-20 flex items-center gap-4 border-b border-slate-200 bg-white/80 px-4 py-3 backdrop-blur-md">
           <button
             onClick={() => setIsSidebarOpen((current) => !current)}
             className="rounded-lg p-2 text-slate-600 transition-all hover:bg-slate-100 active:scale-95"
-            aria-label="切换文件列表"
+            aria-label="Toggle file list"
           >
             <Menu className="h-5 w-5" />
           </button>
 
           <div className="min-w-0">
             <h1 className="truncate text-base font-bold tracking-tight text-slate-900">
-              {activeFile?.name ?? 'Markdown 审阅工具'}
+              {activeFile?.name ?? 'Markdown Review Tool'}
             </h1>
-            <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <p className="hidden truncate text-[10px] font-semibold uppercase tracking-wider text-slate-400 md:block">
               {sessionLabel} • {session.rootPath}
             </p>
           </div>
 
-          <div className="ml-auto flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50/50 px-3 py-1 text-[11px] font-medium text-slate-500">
-            <span>{session.files.length} 文件</span>
+          <div className="ml-auto hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50/50 px-3 py-1 text-[11px] font-medium text-slate-500 md:flex">
+            <span>{session.files.length} files</span>
             <span className="text-slate-300">|</span>
-            <span className="text-sky-600">{annotationCount} 标注</span>
+            <span className="text-sky-600">{annotationCount} annotations</span>
             <span className="text-slate-300">|</span>
-            <span>第 {reviewRound} 轮</span>
+            <span>Round {reviewRound}</span>
             <span className="text-slate-300">|</span>
             <span className={cn(isWaitingForRefresh ? 'text-amber-600' : isFinished ? 'text-emerald-600' : 'text-slate-600')}>
               {phaseLabel}
             </span>
+          </div>
+
+          <div className="ml-auto flex items-center gap-2 md:hidden">
+            <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm">
+              <FileText className="h-4 w-4" />
+              <span className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full border border-white bg-slate-900 px-1 text-[9px] font-bold leading-none text-white">
+                {session.files.length}
+              </span>
+              <span className="sr-only">Files</span>
+            </div>
+
+            <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white text-sky-600 shadow-sm">
+              <MessageSquareText className="h-4 w-4" />
+              <span className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full border border-white bg-sky-600 px-1 text-[9px] font-bold leading-none text-white">
+                {annotationCount}
+              </span>
+              <span className="sr-only">Annotations</span>
+            </div>
+
+            <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm">
+              <RefreshCcw className="h-4 w-4" />
+              <span className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full border border-white bg-emerald-600 px-1 text-[9px] font-bold leading-none text-white">
+                {reviewRound}
+              </span>
+              <span className="sr-only">Round</span>
+            </div>
+
+            <div
+              className={cn(
+                'flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm',
+                isWaitingForRefresh
+                  ? 'text-amber-600'
+                  : isFinished
+                    ? 'text-emerald-600'
+                    : reviewPhase === 'abandoned'
+                      ? 'text-rose-600'
+                      : 'text-slate-600',
+              )}
+              title={phaseLabel}
+            >
+              {reviewPhase === 'completed' ? (
+                <CheckCircle2 className="h-4 w-4" />
+              ) : reviewPhase === 'abandoned' || reviewPhase === 'failed' ? (
+                <X className="h-4 w-4" />
+              ) : isWaitingForRefresh ? (
+                <RefreshCcw className="h-4 w-4 animate-spin" />
+              ) : reviewPhase === 'submitted_finish' ? (
+                <Send className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+              <span className="sr-only">{phaseLabel}</span>
+            </div>
           </div>
         </div>
 
@@ -444,7 +500,7 @@ export default function App() {
             animate={{ height: 'auto', opacity: 1 }}
             className="border-b border-sky-100 bg-sky-50/60 px-4 py-2 text-[13px] text-sky-800"
           >
-            本轮标注已经提交给 AI 处理。当前页面保持只读，等待修改完成后自动刷新下一轮审阅内容。
+            This round's annotations have been submitted to AI. The page stays read-only while it waits for changes, then it automatically refreshes the next review round.
           </motion.div>
         )}
 
@@ -454,7 +510,7 @@ export default function App() {
             animate={{ height: 'auto', opacity: 1 }}
             className="border-b border-emerald-100 bg-emerald-50/50 px-4 py-2 text-[13px] text-emerald-800"
           >
-            本轮 review 已结束，命令行正在接收结果。
+            This review round has ended. The CLI is receiving the result.
           </motion.div>
         )}
 
@@ -464,11 +520,11 @@ export default function App() {
             animate={{ height: 'auto', opacity: 1 }}
             className="border-b border-rose-100 bg-rose-50/60 px-4 py-2 text-[13px] text-rose-800"
           >
-            当前审阅会话已经被关闭。请回到命令行确认是否重新发起 review。
+            This review session has been closed. Return to the CLI to decide whether to start a new review.
           </motion.div>
         )}
 
-        <div className="relative flex-1 overflow-hidden">
+        <div className="relative flex min-h-0 flex-1 overflow-hidden">
           <AnimatePresence mode="wait">
             {activeFile ? (
               <motion.div
@@ -477,7 +533,7 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.2 }}
-                className="h-full"
+                className={ACTIVE_FILE_PANE_CLASS_NAME}
               >
                 <MarkdownViewer
                   file={activeFile as MarkdownFile}
@@ -488,8 +544,8 @@ export default function App() {
                 />
               </motion.div>
             ) : (
-              <div className="flex h-full items-center justify-center text-sm italic text-slate-400">
-                当前没有可显示的 Markdown 文件。
+              <div className="flex h-full min-h-0 items-center justify-center text-sm italic text-slate-400">
+                No Markdown files to display.
               </div>
             )}
           </AnimatePresence>
@@ -508,12 +564,12 @@ export default function App() {
               <div className="flex items-center justify-between border-b border-white/5 bg-white/5 px-4 py-3">
                 <span className="flex items-center gap-2 text-sm font-semibold">
                   <Terminal className="h-4 w-4 text-sky-400" />
-                  提交给 AI 的说明
+                  Review instructions for AI
                 </span>
                 <button
                   onClick={handleCopyPrompt}
                   className="rounded-lg p-1.5 text-slate-400 transition-all hover:bg-white/10 hover:text-white active:scale-90"
-                  title="复制最终说明"
+                  title="Copy final instructions"
                 >
                   {copied ? <CheckCircle2 className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
                 </button>
@@ -523,34 +579,47 @@ export default function App() {
                 {promptText ? (
                   <pre className="whitespace-pre-wrap font-mono">{promptText}</pre>
                 ) : (
-                  <span className="italic text-slate-500">添加标注后，这里会显示可以直接交给 AI 的说明。</span>
+                  <span className="italic text-slate-500">Add annotations and this panel will show instructions you can hand to AI directly.</span>
                 )}
+              </div>
+
+              <div className="border-t border-white/5 bg-white/5 px-4 py-3">
+                <label className="flex flex-col gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Additional instructions (optional)
+                  <textarea
+                    value={extraInstructions}
+                    onChange={(event) => setExtraInstructions(event.target.value)}
+                    placeholder="Add extra instructions for the AI..."
+                    className="min-h-20 w-full resize-y rounded-xl border border-white/10 bg-slate-950/50 p-3 text-sm leading-6 text-slate-100 outline-none transition-colors placeholder:text-slate-500 focus:border-sky-400/60 focus:ring-1 focus:ring-sky-400/40"
+                    rows={3}
+                  />
+                </label>
               </div>
 
               {submitError && (
                 <div className="border-t border-rose-500/20 bg-rose-500/10 px-4 py-2 text-xs text-rose-200">
-                  提交失败：{submitError}
+                  Submission failed: {submitError}
                 </div>
               )}
 
               <div className="flex flex-col gap-3 border-t border-white/5 bg-white/5 px-4 py-3 md:flex-row md:items-center md:justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   {isFinished
-                    ? `本轮已结束 · ${submittedResult?.submittedAt ?? '等待命令行收取结果'}`
+                    ? `This round is complete · ${submittedResult?.submittedAt ?? 'waiting for the CLI to collect the result'}`
                     : isWaitingForRefresh
-                      ? `第 ${reviewRound} 轮已提交 · 等待 AI 修改`
-                      : `${annotationCount} 标注待提交`}
+                      ? `Round ${reviewRound} submitted · waiting for AI changes`
+                      : `${annotationCount} annotations ready to submit`}
                 </span>
 
                 {isWaitingForRefresh ? (
                   <div className="inline-flex items-center gap-2 rounded-xl border border-sky-400/20 bg-sky-500/10 px-4 py-2 text-xs font-bold text-sky-100">
                     <RefreshCcw className="h-3.5 w-3.5 animate-spin" />
-                    等待 AI 修改
+                    Waiting for AI changes
                   </div>
                 ) : isFinished ? (
                   <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-4 py-2 text-xs font-bold text-emerald-100">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    已结束
+                    Completed
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center justify-end gap-2">
@@ -560,7 +629,7 @@ export default function App() {
                       className="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800 px-4 py-2 text-xs font-bold text-white transition-all hover:bg-slate-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
-                      吸收修改后再给我看
+                      Continue reviewing after changes
                     </button>
                     <button
                       onClick={() => void handleSubmit('finish_review')}
@@ -568,7 +637,7 @@ export default function App() {
                       className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-sky-500/20 transition-all hover:bg-sky-400 hover:shadow-sky-500/40 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                      结束 review
+                      Finish review
                     </button>
                   </div>
                 )}
@@ -585,7 +654,7 @@ export default function App() {
             'relative flex h-14 w-14 items-center justify-center rounded-2xl shadow-xl transition-colors',
             isPromptOpen ? 'bg-slate-900 text-white' : 'bg-sky-600 text-white hover:bg-sky-500',
           )}
-          aria-label="打开提交说明"
+          aria-label="Open submission instructions"
         >
           {isPromptOpen ? <X className="h-6 w-6" /> : <Terminal className="h-6 w-6" />}
           {annotationCount > 0 && !isPromptOpen && (

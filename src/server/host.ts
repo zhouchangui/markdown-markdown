@@ -1,8 +1,10 @@
 import express from 'express';
 import { createServer, type Server } from 'node:http';
+import { stat } from 'node:fs/promises';
 import path from 'node:path';
 
 import { buildReviewPrompt } from '../lib/review.js';
+import { resolveAssetPath } from './asset-path.js';
 import type {
   MarkdownFile,
   ReviewAbandonedResult,
@@ -153,8 +155,9 @@ export async function startReviewHost({
       const body = request.body as ReviewSubmissionPayload | undefined;
       const action = body?.action ?? 'finish_review';
       const annotations = Array.isArray(body?.annotations) ? body.annotations : [];
+      const extraInstructions = typeof body?.extraInstructions === 'string' ? body.extraInstructions : '';
       const submittedAt = new Date().toISOString();
-      const prompt = buildReviewPrompt({ rootPath, files: current.files, annotations });
+      const prompt = buildReviewPrompt({ rootPath, files: current.files, annotations, extraInstructions });
 
       const submittedPhase = action === 'finish_review' ? 'submitted_finish' : 'submitted_continue';
       const finalPhase = action === 'finish_review' ? 'completed' : 'awaiting_refresh';
@@ -241,6 +244,40 @@ export async function startReviewHost({
       response.json(nextRound);
     } catch (error) {
       response.status(500).json({ error: error instanceof Error ? error.message : 'Failed to refresh review session.' });
+    }
+  });
+
+  app.get('/api/assets', async (request, response) => {
+    try {
+      const source = typeof request.query.source === 'string' ? request.query.source : '';
+      const src = typeof request.query.src === 'string' ? request.query.src : '';
+
+      if (!source || !src) {
+        response.status(400).json({ error: 'Missing source or src query parameter.' });
+        return;
+      }
+
+      const resolvedPath = resolveAssetPath({
+        mode,
+        rootPath,
+        sourceFilePath: source,
+        src,
+      });
+
+      if (!resolvedPath) {
+        response.status(403).json({ error: 'Requested asset is outside the review root.' });
+        return;
+      }
+
+      const assetStat = await stat(resolvedPath);
+      if (!assetStat.isFile()) {
+        response.status(404).json({ error: 'Requested asset was not found.' });
+        return;
+      }
+
+      response.sendFile(resolvedPath);
+    } catch (error) {
+      response.status(500).json({ error: error instanceof Error ? error.message : 'Failed to load asset.' });
     }
   });
 

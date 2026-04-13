@@ -11,6 +11,18 @@ If you want agent instructions for using this CLI, install the separate [`markdo
 ## Install
 
 ```bash
+npm install markdown-markdown
+```
+
+Or run it without a permanent install:
+
+```bash
+npx markdown-markdown review create --browser system ./docs/spec.md
+```
+
+## Development Setup
+
+```bash
 npm install
 ```
 
@@ -57,9 +69,9 @@ Then the agent waits for user action:
 npx markdown-markdown review wait
 ```
 
-When the user clicks `结束 review`, `review wait` returns a `finish_review` payload.
+When the user clicks `Finish review`, `review wait` returns a `finish_review` payload.
 
-When the user clicks `吸收修改后再给我看`, `review wait` returns a `continue_review` payload. After the agent edits files, it should request the next round:
+When the user clicks `Continue reviewing after changes`, `review wait` returns a `continue_review` payload. After the agent edits files, it should request the next round:
 
 ```bash
 npx markdown-markdown review refresh
@@ -72,6 +84,8 @@ npx markdown-markdown review close
 ```
 
 The browser UI keeps the document readable during `continue_review`, but it locks annotation edits until the next round is refreshed. The browser tab title also follows the current file name and review status, which helps when you have multiple tabs open.
+
+Markdown image assets can be local relative paths or remote URLs. Local assets are served through the review host so regular Markdown image references keep working in directory mode. Placeholder figure markers such as `![Figure 4](assets/figure-placeholder.svg)` are rendered as centered text labels instead of oversized preview art.
 
 ### Legacy one-shot mode
 
@@ -116,7 +130,7 @@ The CLI will:
 - use a public Cloudflare tunnel when `cloudflared` is installed, unless you pass `--no-cloudflare`
 - fail fast with a clear install message when you pass `--cloudflare` but `cloudflared` is missing
 - let you annotate headings, paragraphs, blockquotes, lists, tables, code blocks, images, and horizontal rules
-- support two review actions in the browser: `结束 review` and `吸收修改后再给我看`
+- support two review actions in the browser: `Finish review` and `Continue reviewing after changes`
 - print the structured review result to stdout
 - optionally write the final JSON to `--output`
 - optionally write running/completed/failed status snapshots to `--status-file`

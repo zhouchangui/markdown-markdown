@@ -10,12 +10,21 @@ import { discoverMarkdownFiles } from '../src/server/session.ts';
 async function createFixture() {
   const root = await mkdtemp(path.join(tmpdir(), 'markdown-markdown-review-host-'));
   const staticDir = path.join(root, 'static');
+  const assetsDir = path.join(root, 'assets');
   const markdownPath = path.join(root, 'spec.md');
   const stateRoot = path.join(root, 'state');
 
   await mkdir(staticDir, { recursive: true });
+  await mkdir(assetsDir, { recursive: true });
   await writeFile(path.join(staticDir, 'index.html'), '<!doctype html><title>review</title>');
-  await writeFile(markdownPath, '# Spec\n\nFirst draft');
+  await writeFile(
+    path.join(assetsDir, 'figure.svg'),
+    `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160" viewBox="0 0 320 160">
+  <rect width="320" height="160" rx="20" fill="#dbeafe" />
+  <text x="160" y="92" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#1d4ed8">Figure</text>
+</svg>`,
+  );
+  await writeFile(markdownPath, '# Spec\n\n![Figure](assets/figure.svg)\n\nFirst draft');
 
   return {
     markdownPath,
@@ -132,6 +141,31 @@ test('closing the managed browser without submission marks the session abandoned
     assert.ok(abandoned);
     assert.equal(abandoned?.phase, 'abandoned');
     assert.equal(status.phase, 'abandoned');
+  } finally {
+    await host.close();
+  }
+});
+
+test('static asset requests can serve local files next to the markdown source', async () => {
+  const fixture = await createFixture();
+  const files = await discoverMarkdownFiles(fixture.markdownPath);
+  const host = await startReviewHost({
+    files,
+    mode: 'file',
+    rootPath: fixture.markdownPath,
+    stateRoot: fixture.stateRoot,
+    staticDir: fixture.staticDir,
+  });
+
+  try {
+    const response = await fetch(
+      `${host.url}/api/assets?source=${encodeURIComponent(fixture.markdownPath)}&src=${encodeURIComponent('assets/figure.svg')}`,
+    );
+    const svg = await response.text();
+
+    assert.equal(response.status, 200);
+    assert.match(svg, /<svg[^>]*>/);
+    assert.match(response.headers.get('content-type') ?? '', /image\/svg\+xml/);
   } finally {
     await host.close();
   }

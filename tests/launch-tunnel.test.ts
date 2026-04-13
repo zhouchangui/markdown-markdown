@@ -33,7 +33,16 @@ test('launchCloudflaredTunnel resolves the public URL from cloudflared output', 
   await chmod(fakeTunnel, 0o755);
 
   const originalRecordFile = process.env.RECORD_FILE;
+  const originalFetch = globalThis.fetch;
+  const fetchCalls: string[] = [];
   process.env.RECORD_FILE = recordFile;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    fetchCalls.push(String(input));
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
 
   try {
     const tunnel = await launchCloudflaredTunnel('http://127.0.0.1:4321', {
@@ -48,6 +57,7 @@ test('launchCloudflaredTunnel resolves the public URL from cloudflared output', 
     assert.match(recordedArgs, /tunnel/);
     assert.match(recordedArgs, /--url/);
     assert.match(recordedArgs, /http:\/\/127\.0\.0\.1:4321/);
+    assert.ok(fetchCalls.some((url) => url.includes('/api/session')));
 
     const exitPromise = new Promise<number | null>((resolve) => {
       tunnel?.process?.once('exit', (code) => resolve(code));
@@ -60,6 +70,7 @@ test('launchCloudflaredTunnel resolves the public URL from cloudflared output', 
 
     assert.equal(exitCode, 0);
   } finally {
+    globalThis.fetch = originalFetch;
     if (originalRecordFile === undefined) {
       delete process.env.RECORD_FILE;
     } else {

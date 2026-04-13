@@ -27,6 +27,7 @@ export function HoverableBlock({
   inline = false
 }: HoverableBlockProps) {
   const [isHovered, setIsHovered] = useState(false);
+  const annotationTitle = annotation ? annotation.note : '';
 
   const getSelectionData = (currentTarget: HTMLElement) => {
     let selectedText = '';
@@ -85,7 +86,7 @@ export function HoverableBlock({
       {annotation && !annotationsLocked ? (
         <span 
           className="absolute -top-3 -right-3 z-20 bg-yellow-500 text-white p-1.5 rounded-full shadow-md flex items-center justify-center hover:scale-110 transition-transform" 
-          title={annotation.note}
+          title={annotationTitle}
         >
           <MessageSquareText className="w-4 h-4" />
         </span>
@@ -102,7 +103,7 @@ export function HoverableBlock({
       {annotation && annotationsLocked ? (
         <span 
           className="absolute -top-3 -right-3 z-20 bg-yellow-500 text-white p-1.5 rounded-full shadow-md flex items-center justify-center"
-          title={annotation.note}
+          title={annotationTitle}
         >
           <MessageSquareText className="w-4 h-4" />
         </span>
