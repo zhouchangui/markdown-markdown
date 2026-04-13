@@ -3,7 +3,7 @@ import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import type { ReviewSessionData, ReviewSessionRecord, ReviewSubmissionResult } from '../types.js';
+import type { ReviewResult, ReviewSessionData, ReviewSessionRecord } from '../types.js';
 
 const DEFAULT_STATE_ROOT = path.join(tmpdir(), 'markdown-markdown');
 const ACTIVE_SESSION_FILE = 'active-session.json';
@@ -165,18 +165,26 @@ export async function setSessionPhase(
 
 export async function writeSessionResult(
   sessionId: string,
-  result: ReviewSubmissionResult,
+  result: ReviewResult | null,
   options: SessionStoreOptions = {},
-): Promise<ReviewSubmissionResult> {
+): Promise<ReviewResult | null> {
   const stateRoot = resolveStateRoot(options);
   await writeJsonFile(resultFilePath(stateRoot, sessionId), result);
-  await appendSessionEvent(stateRoot, sessionId, 'session.result', {
-    action: result.action,
-    round: result.round,
-    submittedAt: result.submittedAt,
-  });
+  await appendSessionEvent(stateRoot, sessionId, 'session.result', result
+    ? {
+        phase: result.phase,
+        round: result.round,
+      }
+    : { cleared: true });
 
   return result;
+}
+
+export async function readSessionResult(
+  sessionId: string,
+  options: SessionStoreOptions = {},
+): Promise<ReviewResult | null> {
+  return readJsonFile<ReviewResult>(resultFilePath(resolveStateRoot(options), sessionId));
 }
 
 export async function incrementSessionRound(
