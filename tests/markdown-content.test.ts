@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { normalizeRenderableMarkdown } from '../src/lib/markdown-content.ts';
 
@@ -20,8 +21,8 @@ test('normalizeRenderableMarkdown converts simple figure html blocks into render
 
 test('e2e fixtures do not rely on example.com image placeholders', () => {
   const fixturePaths = [
-    '/Users/zcg/workroot/ markdown-markdown/fixtures/e2e-2000.md',
-    '/Users/zcg/workroot/ markdown-markdown/fixtures/e2e-multi/e2e-2000.md',
+    fileURLToPath(new URL('../fixtures/e2e-2000.md', import.meta.url)),
+    fileURLToPath(new URL('../fixtures/e2e-multi/e2e-2000.md', import.meta.url)),
   ];
 
   for (const fixturePath of fixturePaths) {
