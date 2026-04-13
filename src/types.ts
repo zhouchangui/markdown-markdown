@@ -101,3 +101,15 @@ export interface ReviewSubmissionResult extends ReviewSessionData {
   round: number;
   submittedAt: string;
 }
+
+export interface ReviewSessionRecord extends ReviewSessionData {
+  sessionId: string;
+  phase: ReviewLifecyclePhase;
+  round: number;
+  createdAt: string;
+  updatedAt: string;
+  action?: ReviewAction;
+  abandonedReason?: string | null;
+  submittedAt?: string | null;
+  closedAt?: string | null;
+}
