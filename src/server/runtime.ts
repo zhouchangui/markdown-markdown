@@ -49,10 +49,13 @@ export async function startReviewRuntime({
   app.use(express.json({ limit: '2mb' }));
 
   const sessionData: ReviewSessionData = {
+    sessionId: 'runtime-session',
     rootPath,
     mode,
     files,
     annotations: [],
+    phase: 'running',
+    round: 1,
   };
 
   let resolvedResult: ReviewSubmissionResult | null = null;
@@ -73,14 +76,17 @@ export async function startReviewRuntime({
     }
 
     const body = request.body as ReviewSubmissionPayload | undefined;
+    const action = body?.action ?? 'finish_review';
     const annotations = Array.isArray(body?.annotations) ? body.annotations : [];
     const submittedAt = new Date().toISOString();
     const prompt = buildReviewPrompt({ rootPath, files, annotations });
 
     resolvedResult = {
+      action,
       ...sessionData,
       annotations,
       prompt,
+      round: sessionData.round ?? 1,
       submittedAt,
     };
 

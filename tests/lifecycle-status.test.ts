@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { buildCompletedStatus, buildFailedStatus, buildRunningStatus } from '../src/lib/lifecycle.ts';
+import type { ReviewLifecycleStatus } from '../src/types.ts';
 
 const baseContext = {
   sessionId: 'session-123',
@@ -37,4 +38,20 @@ test('buildFailedStatus records the failure message', () => {
 
   assert.equal(status.phase, 'failed');
   assert.equal(status.error, 'cloudflared is missing');
+});
+
+test('ReviewLifecycleStatus supports async waiting states', () => {
+  const status: ReviewLifecycleStatus = {
+    ...baseContext,
+    action: 'continue_review',
+    phase: 'waiting_for_review',
+    publicUrl: null,
+    reviewUrl: 'http://127.0.0.1:43125',
+    round: 2,
+    updatedAt: '2026-04-13T10:05:00.000Z',
+  };
+
+  assert.equal(status.phase, 'waiting_for_review');
+  assert.equal(status.action, 'continue_review');
+  assert.equal(status.round, 2);
 });
