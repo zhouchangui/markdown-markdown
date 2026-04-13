@@ -102,6 +102,15 @@ export interface ReviewSubmissionResult extends ReviewSessionData {
   submittedAt: string;
 }
 
+export interface ReviewAbandonedResult extends ReviewSessionData {
+  abandonedAt: string;
+  phase: 'abandoned';
+  reason: string;
+  round: number;
+}
+
+export type ReviewResult = ReviewSubmissionResult | ReviewAbandonedResult;
+
 export interface ReviewSessionRecord extends ReviewSessionData {
   sessionId: string;
   phase: ReviewLifecyclePhase;
