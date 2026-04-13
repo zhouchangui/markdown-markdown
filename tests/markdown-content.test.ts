@@ -19,6 +19,22 @@ test('normalizeRenderableMarkdown converts simple figure html blocks into render
   assert.equal(output.split('\n').length, input.split('\n').length);
 });
 
+test('normalizeRenderableMarkdown preserves frontmatter line breaks at the top of the document', () => {
+  const input = [
+    '---',
+    'name: markdown-markdown-skill',
+    'description: Use when an agent needs a human-in-the-loop Markdown review SOP through `npx markdown-markdown review` for a file or directory.',
+    '---',
+    '',
+    '# markdown-markdown-skill',
+  ].join('\n');
+
+  const output = normalizeRenderableMarkdown(input);
+
+  assert.match(output, /^> ---  \n> name: markdown-markdown-skill  \n> description: Use when an agent needs a human-in-the-loop Markdown review SOP through `npx markdown-markdown review` for a file or directory\.  \n> ---  \n\n# markdown-markdown-skill/);
+  assert.equal(output.split('\n').length, input.split('\n').length);
+});
+
 test('e2e fixtures do not rely on example.com image placeholders', () => {
   const fixturePaths = [
     fileURLToPath(new URL('../fixtures/e2e-2000.md', import.meta.url)),

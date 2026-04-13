@@ -24,18 +24,17 @@ test('launchCloudflaredTunnel resolves the public URL from cloudflared output', 
   const binDir = path.join(root, 'bin');
   const recordFile = path.join(root, 'args.txt');
   await mkdir(binDir, { recursive: true });
+  const recordFileLiteral = JSON.stringify(recordFile);
 
   const fakeTunnel = path.join(binDir, 'cloudflared');
   await writeFile(
     fakeTunnel,
-    `#!/bin/sh\nif [ "$1" = "--version" ]; then\n  exit 0\nfi\nprintf '%s\\n' "$@" > "$RECORD_FILE"\nprintf '%s\\n' 'https://tiny.example.trycloudflare.com' >&2\ntrap 'exit 0' TERM INT\nwhile :; do\n  sleep 1\ndone\n`,
+    `#!/bin/sh\nif [ "$1" = "--version" ]; then\n  exit 0\nfi\nprintf '%s\\n' "$@" > ${recordFileLiteral}\nprintf '%s\\n' 'https://tiny.example.trycloudflare.com' >&2\ntrap 'exit 0' TERM INT\nwhile :; do\n  sleep 1\ndone\n`,
   );
   await chmod(fakeTunnel, 0o755);
 
-  const originalRecordFile = process.env.RECORD_FILE;
   const originalFetch = globalThis.fetch;
   const fetchCalls: string[] = [];
-  process.env.RECORD_FILE = recordFile;
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     fetchCalls.push(String(input));
     return new Response(JSON.stringify({ ok: true }), {
@@ -71,11 +70,6 @@ test('launchCloudflaredTunnel resolves the public URL from cloudflared output', 
     assert.equal(exitCode, 0);
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalRecordFile === undefined) {
-      delete process.env.RECORD_FILE;
-    } else {
-      process.env.RECORD_FILE = originalRecordFile;
-    }
   }
 });
 

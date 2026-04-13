@@ -21,6 +21,24 @@ function padLines(rendered: string, targetLineCount: number): string {
   return lines.slice(0, targetLineCount).join('\n');
 }
 
+function convertFrontmatterBlock(content: string): string {
+  const lines = content.split(/\r?\n/);
+  if (lines[0] !== '---') {
+    return content;
+  }
+
+  const closingIndex = lines.findIndex((line, index) => index > 0 && line === '---');
+  if (closingIndex === -1) {
+    return content;
+  }
+
+  const frontmatterLines = lines.slice(0, closingIndex + 1);
+  const renderedFrontmatter = frontmatterLines.map((line) => `> ${line}  `).join('\n');
+  const body = lines.slice(closingIndex + 1).join('\n');
+
+  return body.length > 0 ? `${renderedFrontmatter}\n${body}` : renderedFrontmatter;
+}
+
 function convertFigureBlock(block: string): string {
   const imgMatch = block.match(/<img\b[^>]*>/i);
   if (!imgMatch) {
@@ -46,5 +64,6 @@ function convertFigureBlock(block: string): string {
 }
 
 export function normalizeRenderableMarkdown(content: string): string {
-  return content.replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi, (block) => convertFigureBlock(block));
+  const frontmatterRendered = convertFrontmatterBlock(content);
+  return frontmatterRendered.replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi, (block) => convertFigureBlock(block));
 }
